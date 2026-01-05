@@ -22,8 +22,8 @@ const RegisterScreen = () => {
                 return;
             }
             await register({ name, email, password });
-        } catch (error) {
-            Alert.alert('Error', 'Failed to register');
+        } catch (error: any) {
+            Alert.alert('Registration Failed', error.message || 'An error occurred during registration');
         }
     };
 

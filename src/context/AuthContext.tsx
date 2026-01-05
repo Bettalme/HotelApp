@@ -35,21 +35,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }, []);
 
     const login = async (credentials: LoginCredentials) => {
-        await signInWithEmailAndPassword(auth, credentials.email, credentials.password);
+        try {
+            await signInWithEmailAndPassword(auth, credentials.email, credentials.password);
+        } catch (error: any) {
+            const errorMessage = error.code === 'auth/invalid-credential'
+                ? 'Invalid email or password'
+                : error.code === 'auth/user-not-found'
+                    ? 'No account found with this email'
+                    : error.code === 'auth/wrong-password'
+                        ? 'Incorrect password'
+                        : 'Login failed. Please try again';
+            throw new Error(errorMessage);
+        }
     };
 
     const register = async (credentials: RegisterCredentials) => {
-        const userCredential = await createUserWithEmailAndPassword(auth, credentials.email, credentials.password);
-        if (userCredential.user) {
-            await updateProfile(userCredential.user, {
-                displayName: credentials.name
-            });
-            // Update local state immediately to reflect name
-            setUser({
-                id: userCredential.user.uid,
-                email: userCredential.user.email || '',
-                name: credentials.name,
-            });
+        try {
+            const userCredential = await createUserWithEmailAndPassword(auth, credentials.email, credentials.password);
+            if (userCredential.user) {
+                await updateProfile(userCredential.user, {
+                    displayName: credentials.name
+                });
+                // Update local state immediately to reflect name
+                setUser({
+                    id: userCredential.user.uid,
+                    email: userCredential.user.email || '',
+                    name: credentials.name,
+                });
+            }
+        } catch (error: any) {
+            const errorMessage = error.code === 'auth/email-already-in-use'
+                ? 'An account with this email already exists'
+                : error.code === 'auth/weak-password'
+                    ? 'Password should be at least 6 characters'
+                    : error.code === 'auth/invalid-email'
+                        ? 'Invalid email address'
+                        : 'Registration failed. Please try again';
+            throw new Error(errorMessage);
         }
     };
 

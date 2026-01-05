@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Dimensions, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Dimensions, ActivityIndicator, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -21,8 +21,10 @@ type HomeScreenNavigationProp = CompositeNavigationProp<
 const HomeScreen = () => {
     const { user } = useAuth();
     const navigation = useNavigation<HomeScreenNavigationProp>();
-    const [featuredRooms, setFeaturedRooms] = useState<Room[]>([]);
+    const [allRooms, setAllRooms] = useState<Room[]>([]);
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
+    const [activeFilter, setActiveFilter] = useState<string>('All');
 
     useEffect(() => {
         loadData();
@@ -30,19 +32,31 @@ const HomeScreen = () => {
 
     const loadData = async () => {
         setLoading(true);
-        const rooms = await RoomService.getFeaturedRooms();
-        setFeaturedRooms(rooms);
+        const rooms = await RoomService.getAllRooms();
+        setAllRooms(rooms);
         setLoading(false);
+    };
+
+    const onRefresh = async () => {
+        setRefreshing(true);
+        await loadData();
+        setRefreshing(false);
     };
 
     const handleRoomPress = (roomId: string) => {
         navigation.navigate('RoomDetails', { roomId });
     };
 
+    const categories = ['All', 'Suite', 'Villa', 'Penthouse', 'Standard'];
+
+    const filteredRooms = activeFilter === 'All'
+        ? allRooms
+        : allRooms.filter(room => room.type === activeFilter);
+
     return (
         <SafeAreaView style={styles.container}>
-            <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-                {/* Header */}
+            {/* Fixed Header */}
+            <View style={styles.fixedHeader}>
                 <View style={styles.header}>
                     <View>
                         <Text style={styles.greeting}>Hello, {user?.name.split(' ')[0]}</Text>
@@ -53,7 +67,7 @@ const HomeScreen = () => {
                     </View>
                 </View>
 
-                {/* Search Bar Placeholder */}
+                {/* Search Bar */}
                 <View style={styles.searchBar}>
                     <Ionicons name="search" size={20} color={colors.textLight} style={{ marginRight: 8 }} />
                     <Text style={styles.searchText}>Search rooms, suites...</Text>
@@ -61,21 +75,45 @@ const HomeScreen = () => {
 
                 {/* Categories */}
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categories}>
-                    {['All', 'Popular', 'Trending', 'Luxury'].map((cat, index) => (
-                        <TouchableOpacity key={cat} style={[styles.categoryChip, index === 0 && styles.activeCategory]}>
-                            <Text style={[styles.categoryText, index === 0 && styles.activeCategoryText]}>{cat}</Text>
+                    {categories.map((cat) => (
+                        <TouchableOpacity
+                            key={cat}
+                            style={[styles.categoryChip, activeFilter === cat && styles.activeCategory]}
+                            onPress={() => setActiveFilter(cat)}
+                        >
+                            <Text style={[styles.categoryText, activeFilter === cat && styles.activeCategoryText]}>{cat}</Text>
                         </TouchableOpacity>
                     ))}
                 </ScrollView>
+            </View>
 
-                {/* Featured Section */}
-                <Text style={styles.sectionTitle}>Featured Rooms</Text>
+            {/* Scrollable Content */}
+            <ScrollView
+                contentContainerStyle={styles.scrollContent}
+                showsVerticalScrollIndicator={false}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={refreshing}
+                        onRefresh={onRefresh}
+                        tintColor={colors.primary}
+                        colors={[colors.primary]}
+                    />
+                }
+            >
+                {/* Rooms Section */}
+                <Text style={styles.sectionTitle}>
+                    {activeFilter === 'All' ? 'All Rooms' : `${activeFilter} Rooms`}
+                </Text>
 
                 {loading ? (
-                    <ActivityIndicator size="small" color={colors.primary} />
+                    <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: spacing.xl }} />
+                ) : filteredRooms.length === 0 ? (
+                    <View style={styles.emptyState}>
+                        <Text style={styles.emptyText}>No rooms found in this category</Text>
+                    </View>
                 ) : (
                     <View style={styles.roomList}>
-                        {featuredRooms.map((room) => (
+                        {filteredRooms.map((room) => (
                             <RoomCard
                                 key={room.id}
                                 room={room}
@@ -94,14 +132,22 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: colors.background,
     },
+    fixedHeader: {
+        backgroundColor: colors.background,
+        paddingHorizontal: spacing.m,
+        paddingBottom: spacing.s,
+        borderBottomWidth: 1,
+        borderBottomColor: colors.border,
+    },
     scrollContent: {
         padding: spacing.m,
+        paddingTop: spacing.s,
     },
     header: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        marginBottom: spacing.l,
+        marginBottom: spacing.m,
     },
     greeting: {
         ...typography.h2,
@@ -130,7 +176,7 @@ const styles = StyleSheet.create({
         backgroundColor: colors.card,
         padding: spacing.m,
         borderRadius: 12,
-        marginBottom: spacing.l,
+        marginBottom: spacing.m,
         borderWidth: 1,
         borderColor: colors.border,
     },
@@ -138,7 +184,7 @@ const styles = StyleSheet.create({
         color: colors.textLight,
     },
     categories: {
-        marginBottom: spacing.l,
+        marginBottom: spacing.s,
     },
     categoryChip: {
         paddingHorizontal: spacing.l,
@@ -166,6 +212,14 @@ const styles = StyleSheet.create({
     },
     roomList: {
         gap: spacing.m,
+    },
+    emptyState: {
+        padding: spacing.xl,
+        alignItems: 'center',
+    },
+    emptyText: {
+        ...typography.body,
+        color: colors.textLight,
     },
 });
 

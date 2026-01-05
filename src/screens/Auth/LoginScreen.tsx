@@ -21,8 +21,8 @@ const LoginScreen = () => {
                 return;
             }
             await login({ email, password });
-        } catch (error) {
-            Alert.alert('Error', 'Failed to login');
+        } catch (error: any) {
+            Alert.alert('Login Failed', error.message || 'An error occurred during login');
         }
     };
 
