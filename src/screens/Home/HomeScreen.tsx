@@ -1,19 +1,43 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Dimensions } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Dimensions, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { CompositeNavigationProp } from '@react-navigation/native';
+import { TabParamList, RootStackParamList } from '../../types/navigation';
 import { colors, spacing, typography } from '../../theme/colors';
 import { useAuth } from '../../context/AuthContext';
+import { RoomService } from '../../services/RoomService';
+import { Room } from '../../types/room';
+import RoomCard from '../../components/RoomCard';
+import { Ionicons } from '@expo/vector-icons';
 
-const { width } = Dimensions.get('window');
+type HomeScreenNavigationProp = CompositeNavigationProp<
+    BottomTabNavigationProp<TabParamList, 'Home'>,
+    NativeStackNavigationProp<RootStackParamList>
+>;
 
 const HomeScreen = () => {
     const { user } = useAuth();
+    const navigation = useNavigation<HomeScreenNavigationProp>();
+    const [featuredRooms, setFeaturedRooms] = useState<Room[]>([]);
+    const [loading, setLoading] = useState(true);
 
-    const featuredRooms = [
-        { id: 1, name: 'Deluxe Ocean View', price: '$250', image: 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?q=80&w=1000&auto=format&fit=crop' },
-        { id: 2, name: 'Executive Suite', price: '$400', image: 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?q=80&w=1000&auto=format&fit=crop' },
-        { id: 3, name: 'Family Garden', price: '$180', image: 'https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?q=80&w=1000&auto=format&fit=crop' },
-    ];
+    useEffect(() => {
+        loadData();
+    }, []);
+
+    const loadData = async () => {
+        setLoading(true);
+        const rooms = await RoomService.getFeaturedRooms();
+        setFeaturedRooms(rooms);
+        setLoading(false);
+    };
+
+    const handleRoomPress = (roomId: string) => {
+        navigation.navigate('RoomDetails', { roomId });
+    };
 
     return (
         <SafeAreaView style={styles.container}>
@@ -31,6 +55,7 @@ const HomeScreen = () => {
 
                 {/* Search Bar Placeholder */}
                 <View style={styles.searchBar}>
+                    <Ionicons name="search" size={20} color={colors.textLight} style={{ marginRight: 8 }} />
                     <Text style={styles.searchText}>Search rooms, suites...</Text>
                 </View>
 
@@ -45,20 +70,20 @@ const HomeScreen = () => {
 
                 {/* Featured Section */}
                 <Text style={styles.sectionTitle}>Featured Rooms</Text>
-                <View style={styles.roomList}>
-                    {featuredRooms.map((room) => (
-                        <TouchableOpacity key={room.id} style={styles.card}>
-                            <Image source={{ uri: room.image }} style={styles.cardImage} />
-                            <View style={styles.cardContent}>
-                                <View style={styles.cardHeader}>
-                                    <Text style={styles.roomName}>{room.name}</Text>
-                                    <Text style={styles.roomPrice}>{room.price}<Text style={styles.perNight}>/night</Text></Text>
-                                </View>
-                                <Text style={styles.rating}>⭐ 4.8 (120 reviews)</Text>
-                            </View>
-                        </TouchableOpacity>
-                    ))}
-                </View>
+
+                {loading ? (
+                    <ActivityIndicator size="small" color={colors.primary} />
+                ) : (
+                    <View style={styles.roomList}>
+                        {featuredRooms.map((room) => (
+                            <RoomCard
+                                key={room.id}
+                                room={room}
+                                onPress={() => handleRoomPress(room.id)}
+                            />
+                        ))}
+                    </View>
+                )}
             </ScrollView>
         </SafeAreaView>
     );
@@ -100,6 +125,8 @@ const styles = StyleSheet.create({
         fontSize: 18,
     },
     searchBar: {
+        flexDirection: 'row',
+        alignItems: 'center',
         backgroundColor: colors.card,
         padding: spacing.m,
         borderRadius: 12,
@@ -139,49 +166,6 @@ const styles = StyleSheet.create({
     },
     roomList: {
         gap: spacing.m,
-    },
-    card: {
-        backgroundColor: colors.card,
-        borderRadius: 16,
-        overflow: 'hidden',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.1,
-        shadowRadius: 12,
-        elevation: 5,
-        marginBottom: spacing.s,
-    },
-    cardImage: {
-        width: '100%',
-        height: 200,
-    },
-    cardContent: {
-        padding: spacing.m,
-    },
-    cardHeader: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: spacing.xs,
-    },
-    roomName: {
-        fontSize: 18,
-        fontWeight: 'bold',
-        color: colors.text,
-    },
-    roomPrice: {
-        fontSize: 18,
-        fontWeight: 'bold',
-        color: colors.secondary,
-    },
-    perNight: {
-        fontSize: 14,
-        color: colors.textLight,
-        fontWeight: 'normal',
-    },
-    rating: {
-        color: colors.textLight,
-        fontSize: 14,
     },
 });
 

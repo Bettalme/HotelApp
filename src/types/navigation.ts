@@ -7,6 +7,7 @@ export type AuthStackParamList = {
 
 export type TabParamList = {
     Home: undefined;
+    Explore: undefined;
     Bookings: undefined;
     Profile: undefined;
 };

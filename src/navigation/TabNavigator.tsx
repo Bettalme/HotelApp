@@ -2,8 +2,9 @@ import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { TabParamList } from '../types/navigation';
 import HomeScreen from '../screens/Home/HomeScreen';
-import BookingsScreen from '../screens/Bookings/BookingsScreen';
+import BookingsScreen from '../screens/Booking/BookingsScreen';
 import ProfileScreen from '../screens/Profile/ProfileScreen';
+import RoomListScreen from '../screens/Room/RoomListScreen';
 import { colors } from '../theme/colors';
 
 // Since we don't have vector icons installed/linked yet in standard managed workflow without expo-font load sometimes, 
@@ -27,6 +28,8 @@ export const TabNavigator = () => {
 
                     if (route.name === 'Home') {
                         iconName = focused ? 'home' : 'home-outline';
+                    } else if (route.name === 'Explore') {
+                        iconName = focused ? 'search' : 'search-outline';
                     } else if (route.name === 'Bookings') {
                         iconName = focused ? 'calendar' : 'calendar-outline';
                     } else {
@@ -38,6 +41,7 @@ export const TabNavigator = () => {
             })}
         >
             <Tab.Screen name="Home" component={HomeScreen} />
+            <Tab.Screen name="Explore" component={RoomListScreen} />
             <Tab.Screen name="Bookings" component={BookingsScreen} />
             <Tab.Screen name="Profile" component={ProfileScreen} />
         </Tab.Navigator>
