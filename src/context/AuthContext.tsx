@@ -1,48 +1,64 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
-
-type User = {
-    id: string;
-    name: string;
-    email: string;
-};
-
-interface AuthContextType {
-    user: User | null;
-    login: (email: string) => Promise<void>;
-    register: (email: string, name: string) => Promise<void>;
-    logout: () => Promise<void>;
-    isLoading: boolean;
-}
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { auth } from '../config/firebase';
+import {
+    signInWithEmailAndPassword,
+    createUserWithEmailAndPassword,
+    signOut,
+    onAuthStateChanged,
+    updateProfile,
+    User as FirebaseUser
+} from 'firebase/auth';
+import { AuthContextType, LoginCredentials, RegisterCredentials, User } from '../types/AuthTypes';
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const AuthProvider = ({ children }: { children: ReactNode }) => {
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [user, setUser] = useState<User | null>(null);
-    const [isLoading, setIsLoading] = useState(false);
+    const [isLoading, setIsLoading] = useState(true);
 
-    // Mock Login
-    const login = async (email: string) => {
-        setIsLoading(true);
-        // Simulate API delay
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        setUser({ id: '1', name: 'John Doe', email });
-        setIsLoading(false);
+    useEffect(() => {
+        const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+            if (firebaseUser) {
+                setUser({
+                    id: firebaseUser.uid,
+                    email: firebaseUser.email || '',
+                    name: firebaseUser.displayName || 'User',
+                    avatar: firebaseUser.photoURL || undefined
+                });
+            } else {
+                setUser(null);
+            }
+            setIsLoading(false);
+        });
+
+        return unsubscribe;
+    }, []);
+
+    const login = async (credentials: LoginCredentials) => {
+        await signInWithEmailAndPassword(auth, credentials.email, credentials.password);
     };
 
-    // Mock Register
-    const register = async (email: string, name: string) => {
-        setIsLoading(true);
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        setUser({ id: '1', name, email });
-        setIsLoading(false);
+    const register = async (credentials: RegisterCredentials) => {
+        const userCredential = await createUserWithEmailAndPassword(auth, credentials.email, credentials.password);
+        if (userCredential.user) {
+            await updateProfile(userCredential.user, {
+                displayName: credentials.name
+            });
+            // Update local state immediately to reflect name
+            setUser({
+                id: userCredential.user.uid,
+                email: userCredential.user.email || '',
+                name: credentials.name,
+            });
+        }
     };
 
     const logout = async () => {
-        setUser(null);
+        await signOut(auth);
     };
 
     return (
-        <AuthContext.Provider value={{ user, login, register, logout, isLoading }}>
+        <AuthContext.Provider value={{ user, isLoading, login, register, logout }}>
             {children}
         </AuthContext.Provider>
     );
@@ -50,7 +66,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
 export const useAuth = () => {
     const context = useContext(AuthContext);
-    if (!context) {
+    if (context === undefined) {
         throw new Error('useAuth must be used within an AuthProvider');
     }
     return context;

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, KeyboardAvoidingView, Platform, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '../../types/navigation';
@@ -15,8 +15,14 @@ const LoginScreen = () => {
     const [password, setPassword] = useState('');
 
     const handleLogin = async () => {
-        if (email && password) {
-            await login(email);
+        try {
+            if (!email || !password) {
+                Alert.alert('Error', 'Please fill in all fields');
+                return;
+            }
+            await login({ email, password });
+        } catch (error) {
+            Alert.alert('Error', 'Failed to login');
         }
     };
 

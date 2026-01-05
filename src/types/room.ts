@@ -1,7 +1,7 @@
 export interface Room {
     id: string;
     name: string;
-    type: 'Single' | 'Double' | 'Suite' | 'Deluxe';
+    type: 'Single' | 'Double' | 'Suite' | 'Deluxe' | 'Villa' | 'Standard' | 'Penthouse';
     price: number;
     rating: number;
     reviewsCount: number;

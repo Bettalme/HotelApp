@@ -95,6 +95,18 @@ const ProfileScreen = () => {
                 <Ionicons name="chevron-forward" size={24} color={colors.textLight} />
             </TouchableOpacity>
 
+            {/* Dev Only: Seed Button */}
+            <TouchableOpacity style={styles.menuItem} onPress={async () => {
+                const { RoomService } = require('../../services/RoomService');
+                await RoomService.seedRooms();
+                alert('Database seeded!');
+            }}>
+                <View style={styles.menuLeft}>
+                    <Ionicons name="cloud-upload-outline" size={24} color={colors.secondary} />
+                    <Text style={styles.menuText}>Seed Database (Dev)</Text>
+                </View>
+            </TouchableOpacity>
+
             <TouchableOpacity style={styles.logoutButton} onPress={logout}>
                 <Text style={styles.logoutText}>Log Out</Text>
             </TouchableOpacity>
