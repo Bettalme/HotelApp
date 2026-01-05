@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, Platform, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput, Alert, Platform, ScrollView } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../types/navigation';
 import { RoomService } from '../../services/RoomService';
@@ -9,6 +9,7 @@ import { useAuth } from '../../context/AuthContext';
 import { colors, spacing, typography } from '../../theme/colors';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
+import { responsive } from '../../utils/responsive';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'BookingForm'>;
 

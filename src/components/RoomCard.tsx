@@ -1,8 +1,9 @@
 import React, { useRef } from 'react';
 import { View, Text, Image, StyleSheet, TouchableOpacity, Animated } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Room } from '../types/room';
 import { colors, spacing, typography } from '../theme/colors';
-import { Ionicons } from '@expo/vector-icons';
+import { responsive } from '../utils/responsive';
 
 interface RoomCardProps {
     room: Room;
@@ -57,6 +58,8 @@ const RoomCard: React.FC<RoomCardProps> = ({ room, onPress }) => {
     );
 };
 
+const IMAGE_HEIGHT = responsive.isTablet ? 280 : responsive.isSmallDevice ? 180 : 200;
+
 const styles = StyleSheet.create({
     card: {
         backgroundColor: colors.card,
@@ -70,7 +73,7 @@ const styles = StyleSheet.create({
     },
     image: {
         width: '100%',
-        height: 200,
+        height: IMAGE_HEIGHT,
         backgroundColor: colors.border,
     },
     content: {
